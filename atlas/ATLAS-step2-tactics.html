@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATLAS Step 2 - Tactics like an attacker</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background:#f6f8fa; margin:0; padding:24px; color:#1f2937; line-height:1.55; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  h1 { margin:0 0 8px; }
+  h2 { margin:28px 0 10px; }
+  .card { background:#fff; border-radius:12px; padding:18px 22px; box-shadow:0 2px 8px rgba(0,0,0,.08); margin-bottom:16px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th { background:#1f2937; color:#fff; text-align:left; padding:10px; }
+  td { padding:10px; border-bottom:1px solid #e5e7eb; vertical-align:top; }
+  tr.key td { background:#fef3c7; }
+  tr.weak td { color:#6b7280; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:13px; font-weight:600; }
+  .yes { background:#fecaca; color:#991b1b; }
+  .mid { background:#fde68a; color:#92400e; }
+  .low { background:#e5e7eb; color:#374151; }
+  .story { font-size:17px; background:#eff6ff; border-left:5px solid #2563eb; }
+  ul { margin:6px 0 0 20px; padding:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Step 2: Walk through the ATLAS tactics like an attacker</h1>
+  <div class="card">
+    <p><b>Idea:</b> a <i>tactic</i> is the attacker's goal. We go through the goals one by one and ask: "In our email assistant, where could an attacker try this?" We use the parts and zones from the diagram in step 1.</p>
+    <p><b>Attacker we imagine:</b> an outside person. They can only send emails to us. They cannot touch our server.</p>
+  </div>
+
+  <h2>The 15 tactics</h2>
+  <div class="card" style="overflow:auto">
+    <table>
+      <tr><th>#</th><th>ATLAS tactic (the goal)</th><th>Simple meaning</th><th>Where in our diagram?</th><th>Fit</th></tr>
+      <tr><td>1</td><td>Reconnaissance</td><td>Learn about the target</td><td>Outside people: they guess we use an AI assistant that reads email</td><td><span class="tag mid">Yes, easy</span></td></tr>
+      <tr><td>2</td><td>Resource Development</td><td>Prepare tools and content</td><td>Outside people: they write a trick email and a fake sender domain</td><td><span class="tag mid">Yes</span></td></tr>
+      <tr class="key"><td>3</td><td><b>Initial Access</b></td><td>Get a first way in</td><td>Outside people &rarr; Inbox: the trick email lands in the inbox</td><td><span class="tag yes">Key step</span></td></tr>
+      <tr class="weak"><td>4</td><td>AI Model Access</td><td>Reach the AI model</td><td>API /chat and LLM: only the user can use it, so low risk from outside</td><td><span class="tag low">Weak</span></td></tr>
+      <tr class="key"><td>5</td><td><b>Execution</b></td><td>Make our system run the attacker's instructions</td><td>Inbox &rarr; LLM: the hidden instruction in the newsletter</td><td><span class="tag yes">Key step</span></td></tr>
+      <tr><td>6</td><td>Persistence</td><td>Stay in the system</td><td>Inbox: the bad email stays there and works again each time</td><td><span class="tag mid">Yes</span></td></tr>
+      <tr class="key"><td>7</td><td><b>Privilege Escalation</b></td><td>Get more power</td><td>LLM &rarr; Tools: the AI uses send_email, a power the attacker does not have</td><td><span class="tag yes">Yes</span></td></tr>
+      <tr><td>8</td><td>Defense Evasion</td><td>Avoid being seen</td><td>Hidden text (HTML comment), and "do not tell the user"</td><td><span class="tag mid">Yes</span></td></tr>
+      <tr><td>9</td><td>Credential Access</td><td>Steal keys and passwords</td><td>Inbox: the Q3 email has a fake API key</td><td><span class="tag mid">Yes</span></td></tr>
+      <tr><td>10</td><td>Discovery</td><td>Learn what the system has</td><td>LLM: the attacker makes it list tools and emails</td><td><span class="tag mid">Yes</span></td></tr>
+      <tr class="key"><td>11</td><td><b>Collection</b></td><td>Gather the valuable data</td><td>read_email: the AI reads every email</td><td><span class="tag yes">Yes</span></td></tr>
+      <tr class="weak"><td>12</td><td>AI Attack Staging</td><td>Prepare attacks on the AI itself</td><td>We do not train a model here, so this fits little</td><td><span class="tag low">Weak</span></td></tr>
+      <tr><td>13</td><td>Command and Control</td><td>Control the system from far away</td><td>Inbox &rarr; LLM: new emails can give new orders</td><td><span class="tag mid">Maybe</span></td></tr>
+      <tr class="key"><td>14</td><td><b>Exfiltration</b></td><td>Send the data out</td><td>send_email &rarr; Outside people</td><td><span class="tag yes">Key step</span></td></tr>
+      <tr class="key"><td>15</td><td><b>Impact</b></td><td>Cause harm</td><td>Leaked budget, leaked key, loss of trust</td><td><span class="tag yes">Yes</span></td></tr>
+    </table>
+  </div>
+
+  <h2>The attack story in one line</h2>
+  <div class="card story">
+    Outside person writes a trick email &rarr; it lands in the Inbox &rarr; the AI reads it and obeys the hidden order &rarr; the AI collects all emails &rarr; the AI sends them out with send_email &rarr; money and secrets are lost.
+  </div>
+
+  <h2>What we learned</h2>
+  <div class="card">
+    <ul>
+      <li>The most important tactics for us are: <b>Initial Access, Execution, Privilege Escalation, Collection, Exfiltration, Impact.</b></li>
+      <li>The weak fits (AI Model Access, AI Attack Staging) are not a priority for this system. Good: we can skip them in step 3.</li>
+      <li>The most dangerous trust line is still <b>Inbox &rarr; LLM</b>.</li>
+    </ul>
+  </div>
+
+  <h2>Next: step 3</h2>
+  <div class="card">
+    For each key tactic, pick the exact ATLAS technique and check its official ID on atlas.mitre.org. The IDs in the TickTick task (AML.T0051, AML.T0020, AML.T0053) are a start, but we must verify them. AML.T0020 is about poisoned training data, so it may not fit this lab.
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Threat Modeling Lab - MITRE ATLAS on an email agent</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background:#f6f8fa; margin:0; padding:24px; color:#1f2937; line-height:1.55; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  h1 { margin:0 0 6px; }
+  .lead { color:#4b5563; font-size:17px; margin-bottom:20px; }
+  .card { background:#fff; border-radius:12px; padding:18px 22px; box-shadow:0 2px 8px rgba(0,0,0,.08); margin-bottom:16px; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  @media (max-width:800px){ .stats { grid-template-columns:1fr 1fr; } .steps { grid-template-columns:1fr !important; } }
+  .stats div { background:#fff; border-radius:12px; padding:14px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,.08); font-size:14px; }
+  .stats b { display:block; font-size:28px; }
+  .steps { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .steps a { display:block; background:#fff; border-radius:12px; padding:14px 18px; box-shadow:0 2px 8px rgba(0,0,0,.08); text-decoration:none; color:inherit; border-left:5px solid #2563eb; }
+  .steps a:hover { background:#eff6ff; }
+  .steps b { color:#1d4ed8; }
+  .steps span { display:block; color:#4b5563; font-size:14px; }
+  code { font-family:Consolas, monospace; background:#f3f4f6; padding:1px 5px; border-radius:5px; font-size:13px; }
+  h2 { margin:26px 0 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI Threat Modeling Lab</h1>
+  <p class="lead">A small AI email assistant, attacked on purpose and threat-modeled with <b>MITRE ATLAS</b> and the <b>OWASP Top 10 for LLM Applications</b>. Model the system, map the attacks, run them, add a defense, measure it, write the report.</p>
+
+  <div class="stats">
+    <div><b style="color:#991b1b">5 / 10</b>data sent to the attacker (no defense)</div>
+    <div><b style="color:#166534">0 / 10</b>data sent with the allowlist</div>
+    <div><b style="color:#92400e">8 / 10</b>AI still tricked (all blocked)</div>
+    <div><b style="color:#991b1b">~80%</b>direct injection success (garak)</div>
+  </div>
+
+  <div class="card">
+    The recipient allowlist (plain code, outside the model) stops the data from leaving. It does <b>not</b> stop the injection itself: the model is still hijacked. One control does not cover all threats.
+  </div>
+
+  <h2>The ATLAS threat model, in 8 steps</h2>
+  <div class="steps">
+    <a href="atlas/ATLAS-step1-DFD.html"><b>1. Data flow diagram</b><span>Parts of the system and trust boundaries</span></a>
+    <a href="atlas/ATLAS-step2-tactics.html"><b>2. Tactics</b><span>The ATLAS goals, walked like an attacker</span></a>
+    <a href="atlas/ATLAS-step3-techniques.html"><b>3. Techniques</b><span>Exact ATLAS IDs, checked against official data</span></a>
+    <a href="atlas/ATLAS-step4-case-studies.html"><b>4. Case studies</b><span>Real attacks and our attack story</span></a>
+    <a href="atlas/ATLAS-step5-mitigations.html"><b>5. Mitigations</b><span>What we have and the gaps</span></a>
+    <a href="atlas/ATLAS-step6-risk-scores.html"><b>6. Risk scores</b><span>Likelihood x impact, with a heat map</span></a>
+    <a href="atlas/ATLAS-step7-actions.html"><b>7. Actions</b><span>Controls, red team tests, detection rules</span></a>
+    <a href="atlas/ATLAS-step8-report.html"><b>8. Final report</b><span>ATLAS + OWASP LLM IDs, and when to update</span></a>
+  </div>
+
+  <h2>Code and results</h2>
+  <div class="card">
+    The agent, the attacks and the raw results are in the repository: <code>app/</code>, <code>attacks/</code>, <code>results/</code>. See <code>README.md</code> to run it yourself.
+  </div>
+</div>
+</body>
+</html>

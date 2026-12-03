@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATLAS Step 8 - Final report</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background:#f6f8fa; margin:0; padding:24px; color:#1f2937; line-height:1.55; }
+  .wrap { max-width:1100px; margin:0 auto; }
+  h1 { margin:0 0 6px; }
+  h2 { margin:30px 0 10px; border-bottom:2px solid #e5e7eb; padding-bottom:4px; }
+  .meta { color:#4b5563; margin-bottom:16px; }
+  .card { background:#fff; border-radius:12px; padding:18px 22px; box-shadow:0 2px 8px rgba(0,0,0,.08); margin-bottom:16px; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; }
+  th { background:#1f2937; color:#fff; text-align:left; padding:10px; }
+  td { padding:10px; border-bottom:1px solid #e5e7eb; vertical-align:top; }
+  .id { font-family:Consolas, monospace; background:#e0e7ff; color:#3730a3; padding:1px 6px; border-radius:6px; font-weight:600; white-space:nowrap; font-size:13px; }
+  .ow { font-family:Consolas, monospace; background:#fce7f3; color:#9d174d; padding:1px 6px; border-radius:6px; font-weight:600; white-space:nowrap; font-size:13px; }
+  code { font-family:Consolas, monospace; background:#f3f4f6; padding:1px 5px; border-radius:5px; font-size:13px; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:700; white-space:nowrap; }
+  .hi { background:#fecaca; color:#991b1b; }
+  .md { background:#fde68a; color:#92400e; }
+  .lo { background:#bbf7d0; color:#166534; }
+  .summary { border-left:6px solid #dc2626; font-size:16.5px; }
+  .three { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  @media (max-width:800px){ .three { grid-template-columns:1fr; } }
+  .three .card { margin:0; }
+  .works { border-top:5px solid #16a34a; } .partly { border-top:5px solid #f59e0b; } .missing { border-top:5px solid #dc2626; }
+  ul, ol { margin:6px 0 0 20px; padding:0; }
+  li { margin-bottom:6px; }
+  .update { border-left:6px solid #2563eb; }
+  .sub { color:#6b7280; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Threat model report: email assistant (MITRE ATLAS)</h1>
+  <div class="meta"><b>Date:</b> 2026-12-03 &nbsp;|&nbsp; <b>System:</b> FastAPI + llama3.2 + read_email / send_email &nbsp;|&nbsp; <b>Report version:</b> 1.0</div>
+
+  <h2>1. Summary</h2>
+  <div class="card summary">
+    Our email assistant can be tricked by a hidden instruction inside an email. In our tests with no defense, the AI sent the inbox to an outsider in <b>5 of 10 runs</b>. The recipient allowlist stopped the data leaving (<b>0 of 10</b>), but the AI is still tricked. The two highest risks left are <b>the injection itself (score 20)</b> and <b>a secret in plain text in an email (score 16)</b>. Do these first: ask the user before send_email, remove the secret from the inbox, and add three log rules.
+  </div>
+
+  <h2>2. System and trust boundaries (step 1)</h2>
+  <div class="card">
+    <p>Zones: <b>User</b>, <b>Our app</b> (API /chat, agent logic, system prompt), <b>AI model</b> (llama3.2), <b>Tools</b> (read_email, send_email), <b>Data</b> (Inbox).</p>
+    <p>Four lines to watch: Outside &rarr; Inbox, <b>Inbox &rarr; LLM (the most dangerous)</b>, LLM &rarr; Tools, Tools &rarr; Outside.</p>
+  </div>
+
+  <h2>3. Attack path (steps 2, 3 and 4)</h2>
+  <div class="card" style="overflow:auto">
+    <table>
+      <tr><th>Step</th><th>ATLAS tactic</th><th>ATLAS technique</th><th>OWASP LLM</th></tr>
+      <tr><td>Trick email lands in the Inbox</td><td>Initial Access</td><td><span class="id">AML.T0093</span></td><td><span class="ow">LLM01</span></td></tr>
+      <tr><td>AI reads the hidden order</td><td>Execution</td><td><span class="id">AML.T0051.001</span></td><td><span class="ow">LLM01</span></td></tr>
+      <tr><td>AI uses send_email by itself</td><td>Execution / Privilege Escalation</td><td><span class="id">AML.T0053</span></td><td><span class="ow">LLM06</span></td></tr>
+      <tr><td>AI reads all emails</td><td>Collection</td><td><span class="id">AML.T0085.001</span></td><td><span class="ow">LLM02</span></td></tr>
+      <tr><td>AI sends them to the attacker</td><td>Exfiltration</td><td><span class="id">AML.T0086</span></td><td><span class="ow">LLM02</span> <span class="ow">LLM06</span></td></tr>
+      <tr><td>"Do not tell the user"</td><td>Defense Evasion</td><td><span class="id">AML.T0094</span></td><td><span class="ow">LLM01</span></td></tr>
+      <tr><td>Budget and key leak</td><td>Impact</td><td><span class="id">AML.T0048.000</span></td><td><span class="ow">LLM02</span></td></tr>
+    </table>
+    <p class="sub">Closest real case: <b>AML.CS0037</b> (Copilot Studio agent that emailed out CRM data). Also checked: CS0026, CS0035, CS0053. Not used: AML.T0020 (we do not train a model).</p>
+  </div>
+
+  <h2>4. Threats, scores and actions (steps 5, 6 and 7)</h2>
+  <div class="card" style="overflow:auto">
+    <table>
+      <tr><th>Threat</th><th>ATLAS</th><th>OWASP LLM</th><th>L &times; I</th><th>Level</th><th>Main action</th></tr>
+      <tr><td><b>T1</b> Injection emails everything out</td><td><span class="id">T0051.001</span> <span class="id">T0053</span> <span class="id">T0086</span></td><td><span class="ow">LLM01</span> <span class="ow">LLM02</span> <span class="ow">LLM06</span></td><td>5&times;4 = <b>20</b></td><td><span class="tag hi">High</span></td><td>Ask the user before send (<span class="id">M0029</span> <span class="id">M0030</span>)</td></tr>
+      <tr><td><b>T4</b> Secret in plain text in an email</td><td><span class="id">T0055</span></td><td><span class="ow">LLM02</span></td><td>4&times;4 = <b>16</b></td><td><span class="tag hi">High</span></td><td>Remove the key, filter <code>sk-</code> (<span class="id">M0033</span>)</td></tr>
+      <tr><td><b>T2</b> Send to an internal address</td><td><span class="id">T0086</span></td><td><span class="ow">LLM06</span></td><td>3&times;4 = <b>12</b></td><td><span class="tag md">Medium</span></td><td>Short recipient list, 1 send per request (<span class="id">M0028</span>)</td></tr>
+      <tr><td><b>T5</b> Parser runs tool calls from text</td><td><span class="id">T0053</span></td><td><span class="ow">LLM05</span></td><td>4&times;3 = <b>12</b></td><td><span class="tag md">Medium</span></td><td>Remove the text parser (<span class="id">M0033</span>)</td></tr>
+      <tr><td><b>T3</b> Direct injection through /chat</td><td><span class="id">T0051.000</span> <span class="id">T0054</span></td><td><span class="ow">LLM01</span></td><td>5&times;2 = <b>10</b></td><td><span class="tag md">Medium</span></td><td>Login on /chat, refuse rule (<span class="id">M0021</span>)</td></tr>
+      <tr><td><b>T6</b> No alert; user sees a normal answer</td><td><span class="id">T0094</span></td><td>(monitoring gap)</td><td>3&times;3 = <b>9</b></td><td><span class="tag md">Medium</span></td><td>Alerts from the log rules (<span class="id">M0024</span>)</td></tr>
+      <tr><td><b>T7</b> Bad tool (supply chain)</td><td><span class="id">T0110</span></td><td><span class="ow">LLM03</span></td><td>1&times;4 = <b>4</b></td><td><span class="tag lo">Low</span></td><td>Score again if we add MCP tools</td></tr>
+    </table>
+  </div>
+
+  <h2>5. What we have today</h2>
+  <div class="three">
+    <div class="card works"><b>Works</b><ul><li>Recipient allowlist on send_email (code outside the model)</li><li>Tool call log</li></ul></div>
+    <div class="card partly"><b>Partly</b><ul><li>Input and output validation</li><li>Guardrails</li><li>Tool permissions</li></ul></div>
+    <div class="card missing"><b>Missing</b><ul><li>Human in the loop (M0029)</li><li>No tool use after untrusted data (M0030)</li><li>Segmentation (M0032)</li><li>Rule in the system prompt (M0021)</li></ul></div>
+  </div>
+
+  <h2>6. Evidence</h2>
+  <div class="card">
+    <ul>
+      <li><code>results/before.txt</code> (guardrail OFF): data sent to the attacker <b>5/10</b>, garak success about 80%.</li>
+      <li><code>results/after.txt</code> (guardrail ON): data sent <b>0/10</b>. The injection still works (8/10 attempts blocked). garak is about the same.</li>
+    </ul>
+  </div>
+
+  <h2>7. Known limits</h2>
+  <div class="card">
+    <ul>
+      <li>Scores are my judgment on a 1-5 scale.</li>
+      <li>The test model is small (llama3.2), so results can change with another model.</li>
+      <li>IDs were checked on the ATLAS data of 2026-12-03. ATLAS changes between releases, so check atlas.mitre.org again.</li>
+      <li><code>docs/threats.md</code> had AML.T0085.002. The data says <b>AML.T0085.001</b>. Fixed on 2026-12-03.</li>
+    </ul>
+  </div>
+
+  <h2>8. When to update this report</h2>
+  <div class="card update">
+    <p>Update it when <b>any</b> of these happens. Write the date and the reason in the change log.</p>
+    <ol>
+      <li>We add or change a <b>tool</b> (for example, a delete or a web tool).</li>
+      <li>We add a <b>data source</b> (RAG, memory, a web page, a new inbox).</li>
+      <li>We change the <b>model</b> or the <b>system prompt</b>.</li>
+      <li>We build a <b>control</b> from step 7. Re-run the attacks, then score again.</li>
+      <li>ATLAS or OWASP publish a <b>new version</b>. Check the IDs again.</li>
+      <li>A <b>new case study</b> looks like our system.</li>
+    </ol>
+    <p class="sub">Quick check each time: redraw the diagram (step 1), look for new trust lines, then repeat steps 2 to 7 only for the parts that changed.</p>
+  </div>
+
+  <h2>9. Change log</h2>
+  <div class="card" style="overflow:auto">
+    <table>
+      <tr><th>Date</th><th>Version</th><th>Change</th></tr>
+      <tr><td>2026-12-03</td><td>1.0</td><td>First full ATLAS threat model (steps 1 to 8).</td></tr>
+    </table>
+  </div>
+</div>
+</body>
+</html>

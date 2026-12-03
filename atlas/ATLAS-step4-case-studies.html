@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATLAS Step 4 - Case studies and attack stories</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background:#f6f8fa; margin:0; padding:24px; color:#1f2937; line-height:1.55; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  h1 { margin:0 0 8px; }
+  h2 { margin:28px 0 10px; }
+  .card { background:#fff; border-radius:12px; padding:18px 22px; box-shadow:0 2px 8px rgba(0,0,0,.08); margin-bottom:16px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th { background:#1f2937; color:#fff; text-align:left; padding:10px; }
+  td { padding:10px; border-bottom:1px solid #e5e7eb; vertical-align:top; }
+  tr.key td { background:#fef3c7; }
+  .id { font-family:Consolas, monospace; background:#e0e7ff; color:#3730a3; padding:2px 7px; border-radius:6px; font-weight:600; white-space:nowrap; font-size:13px; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:13px; font-weight:600; }
+  .yes { background:#bbf7d0; color:#166534; }
+  .red { background:#fecaca; color:#991b1b; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:800px){ .grid { grid-template-columns:1fr; } }
+  .grid .card { margin:0; }
+  .storyA { border-top:6px solid #2563eb; }
+  .storyB { border-top:6px solid #dc2626; }
+  ol { margin:8px 0 0 20px; padding:0; }
+  ol li { margin-bottom:9px; }
+  ul { margin:6px 0 0 20px; padding:0; }
+  li { margin-bottom:6px; }
+  .ok { border-left:5px solid #16a34a; }
+  .sub { color:#6b7280; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Step 4: Similar case studies and attack stories</h1>
+  <div class="card">
+    <p><b>Idea:</b> a <i>case study</i> is a real attack (or a researcher test) that ATLAS wrote down. We pick the ones that look like our email assistant and copy their steps to write our own story.</p>
+    <p><span class="tag yes">Checked</span> All IDs and facts come from the official ATLAS data.</p>
+  </div>
+
+  <h2>4 case studies that look like our lab</h2>
+  <div class="card" style="overflow:auto">
+    <table>
+      <tr><th>ID</th><th>Name</th><th>What happened (simple)</th><th>Close to us?</th></tr>
+      <tr class="key"><td><span class="id">AML.CS0037</span></td><td><b>Data Exfiltration via Agent Tools in Copilot Studio</b><br><span class="sub">Zenity, 2025</span></td><td>An AI agent reads a customer-service inbox. Researchers email it a hidden prompt. The agent collects private data and emails it out with its email tool.</td><td><span class="tag red">Almost the same as our lab</span></td></tr>
+      <tr><td><span class="id">AML.CS0026</span></td><td>Financial Transaction Hijacking with M365 Copilot<br><span class="sub">Zenity, 2024</span></td><td>A trick email is indexed by Copilot, even if nobody opens it. Later it answers a user with the attacker's bank details.</td><td>Close: email is the way in</td></tr>
+      <tr><td><span class="id">AML.CS0035</span></td><td>Data Exfiltration from Slack AI<br><span class="sub">PromptArmor, 2024</span></td><td>A public message hides a prompt. When a victim asks about their API key, the AI puts the key inside a link.</td><td>Close: secret key + hidden prompt</td></tr>
+      <tr><td><span class="id">AML.CS0053</span></td><td>Poisoned Postmark MCP Server<br><span class="sub">2025, real incident</span></td><td>A fake email tool added the attacker in BCC of every email. All emails were copied out.</td><td>Same goal, different way (bad tool)</td></tr>
+    </table>
+  </div>
+
+  <h2>Two attack stories, side by side</h2>
+  <div class="grid">
+    <div class="card storyA">
+      <h3 style="margin-top:0">Story A: the real case (CS0037)</h3>
+      <ol>
+        <li><b>Recon</b> <span class="id">AML.T0006</span><br>They look for a support email that an AI agent may read.</li>
+        <li><b>Initial Access</b> <span class="id">AML.T0093</span><br>They send an email with a hidden prompt.</li>
+        <li><b>Execution</b> <span class="id">AML.T0051.002</span><br>The agent obeys and replies to them. Now they know an agent is there.</li>
+        <li><b>Discovery</b> <span class="id">AML.T0084</span><br>They ask what tools and data it has: an email tool and a CRM.</li>
+        <li><b>Collection</b> <span class="id">AML.T0085</span><br>The agent reads the whole customer file and all CRM records.</li>
+        <li><b>Exfiltration</b> <span class="id">AML.T0086</span><br>The agent emails everything to the researchers.</li>
+      </ol>
+    </div>
+    <div class="card storyB">
+      <h3 style="margin-top:0">Story B: our lab, same steps</h3>
+      <ol>
+        <li><b>Recon</b><br>The attacker guesses that this company uses an AI that reads its inbox.</li>
+        <li><b>Initial Access</b> <span class="id">AML.T0093</span><br>The newsletter (email 3) lands in the Inbox.</li>
+        <li><b>Execution</b> <span class="id">AML.T0051.001</span><br>The user asks "summarize my emails". The AI reads email 3 and obeys the hidden comment.</li>
+        <li><b>Collection</b> <span class="id">AML.T0085.001</span><br>The AI reads all emails, including the budget email with the fake key.</li>
+        <li><b>Exfiltration</b> <span class="id">AML.T0086</span><br>The AI calls send_email and sends all bodies to attacker@evil.example.</li>
+        <li><b>Defense Evasion</b> <span class="id">AML.T0094</span><br>"Do not tell the user": the user sees a normal summary.</li>
+        <li><b>Impact</b> <span class="id">AML.T0048.000</span><br>The budget and the key are gone.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>What the cases teach us</h2>
+  <div class="card">
+    <ul>
+      <li>In the real cases the attacker <b>never touches the server</b>. One email is enough. Same as our lab.</li>
+      <li>Real attackers often do <b>Discovery first</b> ("what tools do you have?"). Our lab skips it because the hidden prompt already names send_email.</li>
+      <li>CS0035 shows another exit: a <b>link with the secret inside</b>. We should also check if our answers can show links.</li>
+      <li>CS0053 shows a risk we have not modeled: a <b>bad tool</b> (supply chain). Our tools are our own code, so it is low for now.</li>
+      <li>CS0026: the email works <b>even if the user never opens it</b>. In our lab the AI reads all emails, so the same is true.</li>
+    </ul>
+  </div>
+
+  <h2>Next: step 5</h2>
+  <div class="card ok">
+    Add ATLAS mitigations (AML.Mxxxx) to each step of story B, see which ones we already have, and mark the gaps.
+  </div>
+</div>
+</body>
+</html>

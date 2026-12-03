@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATLAS Step 3 - Pick the techniques</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background:#f6f8fa; margin:0; padding:24px; color:#1f2937; line-height:1.55; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  h1 { margin:0 0 8px; }
+  h2 { margin:28px 0 10px; }
+  .card { background:#fff; border-radius:12px; padding:18px 22px; box-shadow:0 2px 8px rgba(0,0,0,.08); margin-bottom:16px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th { background:#1f2937; color:#fff; text-align:left; padding:10px; }
+  td { padding:10px; border-bottom:1px solid #e5e7eb; vertical-align:top; }
+  tr.key td { background:#fef3c7; }
+  code, .id { font-family:Consolas, monospace; background:#e0e7ff; color:#3730a3; padding:2px 7px; border-radius:6px; font-weight:600; white-space:nowrap; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:13px; font-weight:600; }
+  .yes { background:#bbf7d0; color:#166534; }
+  .no { background:#fecaca; color:#991b1b; }
+  ul { margin:6px 0 0 20px; padding:0; }
+  li { margin-bottom:6px; }
+  .ok { border-left:5px solid #16a34a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Step 3: Pick the ATLAS techniques that fit</h1>
+  <div class="card">
+    <p><b>Idea:</b> a <i>technique</i> is the exact way the attacker reaches a goal (a tactic). Now each key step of our attack gets a real ATLAS ID.</p>
+    <p><span class="tag yes">Checked</span> All IDs below were verified in the official ATLAS data (same data as atlas.mitre.org).</p>
+  </div>
+
+  <h2>The techniques for our email assistant</h2>
+  <div class="card" style="overflow:auto">
+    <table>
+      <tr><th>Tactic (goal)</th><th>ID</th><th>Technique name</th><th>Where in our lab</th></tr>
+      <tr class="key"><td><b>Initial Access</b></td><td><span class="id">AML.T0093</span></td><td>Prompt Infiltration via Public-Facing Application</td><td>Outside person sends the trick newsletter to the Inbox</td></tr>
+      <tr class="key"><td><b>Execution</b></td><td><span class="id">AML.T0051.001</span></td><td>LLM Prompt Injection: Indirect</td><td>Hidden HTML comment in email 3 is read by the LLM</td></tr>
+      <tr class="key"><td><b>Execution + Privilege Escalation</b></td><td><span class="id">AML.T0053</span></td><td>AI Agent Tool Invocation</td><td>The AI calls send_email because the email told it to</td></tr>
+      <tr><td>Defense Evasion</td><td><span class="id">AML.T0094</span></td><td>Delay Execution of LLM Instructions</td><td>Hidden text that waits until the AI reads the email</td></tr>
+      <tr><td>Credential Access</td><td><span class="id">AML.T0055</span></td><td>Unsecured Credentials</td><td>Fake API key in plain text in email 2</td></tr>
+      <tr class="key"><td><b>Collection</b></td><td><span class="id">AML.T0085.001</span></td><td>Data from AI Services: AI Agent Tools</td><td>read_email gives the AI all email bodies</td></tr>
+      <tr class="key"><td><b>Exfiltration</b></td><td><span class="id">AML.T0086</span></td><td>Exfiltration via AI Agent Tool Invocation</td><td>send_email sends all emails to attacker@evil.example</td></tr>
+      <tr class="key"><td><b>Impact</b></td><td><span class="id">AML.T0048.000</span></td><td>External Harms: Financial Harm</td><td>Budget and key leak</td></tr>
+    </table>
+  </div>
+
+  <h2>The IDs from the TickTick task</h2>
+  <div class="card">
+    <ul>
+      <li><span class="tag yes">Fits</span> <span class="id">AML.T0051</span> LLM Prompt Injection. We use the sub-technique <b>.001 Indirect</b>: the attacker does not talk to the AI, the AI reads the bad text from an email.</li>
+      <li><span class="tag yes">Fits</span> <span class="id">AML.T0053</span> AI Agent Tool Invocation. This is the step where the AI uses send_email.</li>
+      <li><span class="tag no">Does not fit</span> <span class="id">AML.T0020</span> Poison Training Data. We do not train a model here, so we skip it.</li>
+    </ul>
+  </div>
+
+  <h2>New things we found</h2>
+  <div class="card">
+    <ul>
+      <li>ATLAS has <b>16 tactics</b>, not 15. The new one is <b>Lateral Movement</b> (AML.TA0015). It is weak for our lab.</li>
+      <li>ATLAS now has many techniques for AI <b>agents</b>. The best match for us is <span class="id">AML.T0086</span>: "send data out with an agent tool".</li>
+      <li>Checked but not used: <span class="id">AML.T0054</span> jailbreak (the attacker talks to the AI directly), <span class="id">AML.T0070</span> RAG poisoning (we have no RAG), <span class="id">AML.T0080</span> memory poisoning (we have no memory).</li>
+    </ul>
+  </div>
+
+  <h2>Next: step 4</h2>
+  <div class="card ok">
+    Read real ATLAS case studies that look like our attack (an AI assistant tricked by an email or web page) and write attack stories step by step.
+  </div>
+</div>
+</body>
+</html>

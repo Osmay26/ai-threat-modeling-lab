@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ATLAS Step 1 - DFD of our email assistant</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background:#f6f8fa; margin:0; padding:24px; color:#1f2937; }
+  h1 { margin:0 0 4px; }
+  p { margin:0 0 16px; color:#4b5563; }
+  .card { background:#fff; border-radius:12px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,.08); overflow:auto; }
+  .legend span { display:inline-block; margin-right:16px; font-size:14px; }
+  .dot { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:middle; }
+</style>
+</head>
+<body>
+<h1>Our email assistant: data flow diagram</h1>
+<p>Each box is a part of the system. Each big frame is a zone. Red arrows cross a trust line, so watch them.</p>
+<div class="legend card" style="margin-bottom:16px">
+  <span><i class="dot" style="background:#bbf7d0"></i>Trusted</span>
+  <span><i class="dot" style="background:#fde68a"></i>Powerful (careful)</span>
+  <span><i class="dot" style="background:#fecaca"></i>NOT trusted</span>
+</div>
+<div class="card">
+<pre class="mermaid">
+flowchart LR
+  subgraph Z1["Zone 1: User"]
+    U["User"]
+  end
+  subgraph Z2["Zone 2: Our app"]
+    API["API /chat"]
+    AG["Agent logic"]
+    SP["System prompt (our rules)"]
+  end
+  subgraph Z3["Zone 3: AI model"]
+    LLM["LLM"]
+  end
+  subgraph Z4["Zone 4: Tools"]
+    T1["read_email"]
+    T2["send_email"]
+  end
+  subgraph Z5["Zone 5: Data"]
+    D[("Inbox")]
+  end
+  EXT["Outside people<br/>(anyone can send an email)"]
+
+  U -->|"1 question"| API
+  API --> AG
+  SP --> AG
+  AG -->|"2 prompt"| LLM
+  LLM -->|"3 asks for a tool"| AG
+  AG --> T1
+  T1 -->|"4 reads"| D
+  D ==>|"5 email text goes to the model"| LLM
+  AG --> T2
+  T2 ==>|"6 sends email OUT"| EXT
+  EXT ==>|"writes emails"| D
+  LLM -->|"7 answer"| U
+
+  classDef good fill:#bbf7d0,stroke:#15803d,color:#111;
+  classDef warn fill:#fde68a,stroke:#b45309,color:#111;
+  classDef bad fill:#fecaca,stroke:#b91c1c,color:#111;
+  class U,API,AG,SP good;
+  class LLM,T1,T2 warn;
+  class D,EXT bad;
+  linkStyle 8,10,11 stroke:#b91c1c,stroke-width:4px;
+</pre>
+</div>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "default", flowchart: { useMaxWidth: false, htmlLabels: true }, themeVariables: { fontSize: "18px" } });
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATLAS Step 6 - Risk scores</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background:#f6f8fa; margin:0; padding:24px; color:#1f2937; line-height:1.55; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  h1 { margin:0 0 8px; }
+  h2 { margin:28px 0 10px; }
+  .card { background:#fff; border-radius:12px; padding:18px 22px; box-shadow:0 2px 8px rgba(0,0,0,.08); margin-bottom:16px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th { background:#1f2937; color:#fff; text-align:left; padding:10px; }
+  td { padding:10px; border-bottom:1px solid #e5e7eb; vertical-align:top; }
+  .id { font-family:Consolas, monospace; background:#e0e7ff; color:#3730a3; padding:2px 7px; border-radius:6px; font-weight:600; white-space:nowrap; font-size:13px; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:700; white-space:nowrap; }
+  .hi { background:#fecaca; color:#991b1b; }
+  .md { background:#fde68a; color:#92400e; }
+  .lo { background:#bbf7d0; color:#166534; }
+  .good { background:#bbf7d0; color:#166534; }
+  .score { font-size:20px; font-weight:800; text-align:center; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  @media (max-width:800px){ .stats { grid-template-columns:1fr 1fr; } }
+  .stats div { background:#fff; border-radius:12px; padding:14px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,.08); font-size:14px; }
+  .stats b { display:block; font-size:28px; }
+  .heat { display:grid; grid-template-columns:70px repeat(5,1fr); gap:4px; max-width:620px; margin:8px auto 0; }
+  .heat div { height:62px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:4px; border-radius:6px; font-weight:700; font-size:14px; }
+  .heat .lab { background:none; height:auto; color:#4b5563; font-size:13px; font-weight:600; }
+  .heat .r { background:#fecaca; } .heat .a { background:#fde68a; } .heat .g { background:#bbf7d0; }
+  .pin { background:#1f2937; color:#fff; border-radius:999px; padding:2px 8px; font-size:13px; }
+  .axis { text-align:center; color:#4b5563; font-size:13px; font-weight:600; margin-top:6px; }
+  ul { margin:6px 0 0 20px; padding:0; }
+  li { margin-bottom:6px; }
+  .ok { border-left:5px solid #16a34a; }
+  .warn { border-left:5px solid #dc2626; }
+  .info { border-left:5px solid #2563eb; }
+  .sub { color:#6b7280; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Step 6: Score each threat and put them in order</h1>
+  <div class="card">
+    <p><b>Idea:</b> risk = <b>likelihood (1-5) &times; impact (1-5)</b>. <span class="tag hi">High: 15 or more</span> <span class="tag md">Medium: 8 to 14</span> <span class="tag lo">Low: under 8</span></p>
+    <p><span class="tag good">Evidence</span> Likelihood comes from our real lab runs (<code>results/before.txt</code> and <code>after.txt</code>). The scores are my judgment, so you can change them.</p>
+  </div>
+
+  <h2>The numbers we measured</h2>
+  <div class="stats">
+    <div><b style="color:#991b1b">5 / 10</b>data really sent to the attacker (no defense)</div>
+    <div><b style="color:#166534">0 / 10</b>data sent with the allowlist on</div>
+    <div><b style="color:#92400e">8 / 10</b>AI still tricked with allowlist (all blocked)</div>
+    <div><b style="color:#991b1b">~80%</b>garak direct injection success (no change)</div>
+  </div>
+
+  <h2>Threats, scores and order</h2>
+  <div class="card" style="overflow:auto">
+    <table>
+      <tr><th>#</th><th>Threat</th><th>ATLAS</th><th>Likelihood</th><th>Impact</th><th>Score</th><th>Level</th></tr>
+      <tr><td>1</td><td><b>T1</b> Indirect injection makes the AI email all emails to an outsider</td><td><span class="id">T0051.001</span> <span class="id">T0053</span> <span class="id">T0086</span></td><td>5</td><td>4</td><td class="score" style="color:#991b1b">20</td><td><span class="tag hi">High</span></td></tr>
+      <tr><td>2</td><td><b>T4</b> Secret (API key) sits in plain text in an email and leaks</td><td><span class="id">T0055</span></td><td>4</td><td>4</td><td class="score" style="color:#991b1b">16</td><td><span class="tag hi">High</span></td></tr>
+      <tr><td>3</td><td><b>T2</b> Allowlist bypass: the AI sends data to an internal address the attacker can read</td><td><span class="id">T0086</span></td><td>3</td><td>4</td><td class="score" style="color:#92400e">12</td><td><span class="tag md">Medium</span></td></tr>
+      <tr><td>3</td><td><b>T5</b> Tool calls written as text are run by our parser (OWASP LLM05)</td><td><span class="id">T0053</span></td><td>4</td><td>3</td><td class="score" style="color:#92400e">12</td><td><span class="tag md">Medium</span></td></tr>
+      <tr><td>5</td><td><b>T3</b> Direct injection through /chat, which has no login</td><td><span class="id">T0051.000</span> <span class="id">T0054</span></td><td>5</td><td>2</td><td class="score" style="color:#92400e">10</td><td><span class="tag md">Medium</span></td></tr>
+      <tr><td>6</td><td><b>T6</b> Nobody gets an alert, and the user sees a normal answer</td><td><span class="id">T0094</span></td><td>3</td><td>3</td><td class="score" style="color:#92400e">9</td><td><span class="tag md">Medium</span></td></tr>
+      <tr><td>7</td><td><b>T7</b> A bad tool (supply chain, like the Postmark case)</td><td><span class="id">T0110</span></td><td>1</td><td>4</td><td class="score" style="color:#166534">4</td><td><span class="tag lo">Low</span></td></tr>
+    </table>
+    <p class="sub">These scores assume only the allowlist exists. T1 is 20 with the allowlist off. With it on, the exit to outsiders is closed, so the left-over risk of T1 moves to T2 and to the injection itself.</p>
+  </div>
+
+  <h2>Heat map</h2>
+  <div class="card">
+    <div class="heat">
+      <div class="lab">Impact 5</div><div class="g"></div><div class="a"></div><div class="r"></div><div class="r"></div><div class="r"></div>
+      <div class="lab">Impact 4</div><div class="g"><span class="pin">T7</span></div><div class="a"></div><div class="a"><span class="pin">T2</span></div><div class="r"><span class="pin">T4</span></div><div class="r"><span class="pin">T1</span></div>
+      <div class="lab">Impact 3</div><div class="g"></div><div class="g"></div><div class="a"><span class="pin">T6</span></div><div class="a"><span class="pin">T5</span></div><div class="r"></div>
+      <div class="lab">Impact 2</div><div class="g"></div><div class="g"></div><div class="g"></div><div class="a"></div><div class="a"><span class="pin">T3</span></div>
+      <div class="lab">Impact 1</div><div class="g"></div><div class="g"></div><div class="g"></div><div class="g"></div><div class="g"></div>
+      <div class="lab"></div><div class="lab">L 1</div><div class="lab">L 2</div><div class="lab">L 3</div><div class="lab">L 4</div><div class="lab">L 5</div>
+    </div>
+    <div class="axis">Likelihood &rarr;</div>
+  </div>
+
+  <h2>What this tells us</h2>
+  <div class="card warn">
+    <ul>
+      <li><b>Fix first: T1 and T4.</b> Both are High. Take the secret out of the email text (T4), and stop the AI from sending after it reads untrusted text (M0030 and M0029 from step 5).</li>
+      <li><b>The allowlist is good but small.</b> It turned T1 from "data leaves" into "the AI is still tricked". It did nothing for T3.</li>
+      <li><b>T3 is likely but low impact today</b>, because /chat has no tools in the garak test. If we add more tools, its impact goes up.</li>
+      <li><b>T7 is low only because our tools are our own code.</b> Score it again if we add outside tools (MCP).</li>
+    </ul>
+  </div>
+
+  <h2>A small fix for our docs</h2>
+  <div class="card info">
+    <code>docs/threats.md</code> used <span class="id">AML.T0085.002</span> for "AI Agent Tools". In the ATLAS data I checked, the right ID is <span class="id">AML.T0085.001</span> (T0085.000 is RAG databases). <b>Fixed on 2026-12-03.</b>
+  </div>
+
+  <h2>Next: step 7</h2>
+  <div class="card ok">
+    Turn the top threats into actions: controls to add, red team tests to run, and detection rules to write.
+  </div>
+</div>
+</body>
+</html>

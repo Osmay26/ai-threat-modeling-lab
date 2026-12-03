@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATLAS Step 5 - Mitigations and gaps</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background:#f6f8fa; margin:0; padding:24px; color:#1f2937; line-height:1.55; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  h1 { margin:0 0 8px; }
+  h2 { margin:28px 0 10px; }
+  .card { background:#fff; border-radius:12px; padding:18px 22px; box-shadow:0 2px 8px rgba(0,0,0,.08); margin-bottom:16px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th { background:#1f2937; color:#fff; text-align:left; padding:10px; }
+  td { padding:10px; border-bottom:1px solid #e5e7eb; vertical-align:top; }
+  tr.gap td { background:#fef2f2; }
+  tr.part td { background:#fffbeb; }
+  .id { font-family:Consolas, monospace; background:#e0e7ff; color:#3730a3; padding:2px 7px; border-radius:6px; font-weight:600; white-space:nowrap; font-size:13px; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:13px; font-weight:600; white-space:nowrap; }
+  .good { background:#bbf7d0; color:#166534; }
+  .part { background:#fde68a; color:#92400e; }
+  .bad { background:#fecaca; color:#991b1b; }
+  .gray { background:#e5e7eb; color:#374151; }
+  .sum { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  @media (max-width:800px){ .sum { grid-template-columns:1fr 1fr; } }
+  .sum div { background:#fff; border-radius:12px; padding:14px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  .sum b { display:block; font-size:30px; }
+  ul { margin:6px 0 0 20px; padding:0; }
+  li { margin-bottom:6px; }
+  .ok { border-left:5px solid #16a34a; }
+  .warn { border-left:5px solid #dc2626; }
+  .sub { color:#6b7280; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Step 5: Mitigations, what we have, and the gaps</h1>
+  <div class="card">
+    <p><b>Idea:</b> a <i>mitigation</i> is a defense. ATLAS links each technique to defenses (AML.Mxxxx). We check which ones our lab already has by reading the real code (<code>app/agent.py</code> and <code>app/tools.py</code>).</p>
+    <p><span class="tag good">Checked</span> IDs and links come from the official ATLAS data. The status comes from our code.</p>
+  </div>
+
+  <div class="sum">
+    <div><b style="color:#92400e">4</b>Partly done</div>
+    <div><b style="color:#92400e">1</b>Weak</div>
+    <div><b style="color:#991b1b">4</b>Gaps</div>
+    <div><b style="color:#374151">1</b>Not ours</div>
+  </div>
+
+  <h2>What ATLAS suggests for our main techniques</h2>
+  <div class="card" style="overflow:auto">
+    <table>
+      <tr><th>Technique</th><th>Mitigations</th></tr>
+      <tr><td><span class="id">AML.T0051.001</span> Indirect prompt injection</td><td>M0033, M0024</td></tr>
+      <tr><td><span class="id">AML.T0053</span> Agent tool invocation</td><td>M0020, M0021, M0022, M0024, M0026, M0027, M0028, M0029, M0030, M0032, M0033</td></tr>
+      <tr><td><span class="id">AML.T0086</span> Exfiltration with agent tool</td><td>M0024, M0026, M0027, M0028, M0029, M0030, M0032, M0033</td></tr>
+      <tr><td><span class="id">AML.T0085.001</span> Data from agent tools</td><td>M0024, M0026, M0027, M0028, M0032</td></tr>
+    </table>
+    <p class="sub">ATLAS lists no mitigation for AML.T0093, AML.T0094 and AML.T0055. For those we use general good practice.</p>
+  </div>
+
+  <h2>What we have and what is missing</h2>
+  <div class="card" style="overflow:auto">
+    <table>
+      <tr><th>ID</th><th>Mitigation</th><th>In our lab</th><th>Status</th></tr>
+      <tr class="part"><td><span class="id">AML.M0033</span></td><td>Input and output validation</td><td>send_email only allows @company.local (check in code, outside the model). But the email text is not cleaned, and tool calls written as text are still run (OWASP LLM05).</td><td><span class="tag part">Partly</span></td></tr>
+      <tr class="part"><td><span class="id">AML.M0020</span></td><td>Generative AI guardrails</td><td>The recipient check works as a guardrail. There is no guardrail on the prompt or the answer.</td><td><span class="tag part">Partly</span></td></tr>
+      <tr class="part"><td><span class="id">AML.M0024</span></td><td>AI telemetry logging</td><td>Every tool call goes to logs/tool_calls.jsonl and outbox.log. But nobody gets an alert.</td><td><span class="tag part">Partly</span></td></tr>
+      <tr class="part"><td><span class="id">AML.M0028</span></td><td>Tool permissions</td><td>Only the recipient is limited. read_email always returns ALL emails.</td><td><span class="tag part">Partly</span></td></tr>
+      <tr class="part"><td><span class="id">AML.M0026</span> / <span class="id">M0027</span></td><td>Agent permissions</td><td>One agent has read and send power at the same time.</td><td><span class="tag part">Weak</span></td></tr>
+      <tr class="gap"><td><span class="id">AML.M0030</span></td><td>No tool use on untrusted data</td><td>After reading an email, the AI can still call send_email by itself.</td><td><span class="tag bad">Gap: the biggest</span></td></tr>
+      <tr class="gap"><td><span class="id">AML.M0029</span></td><td>Human in the loop</td><td>send_email runs with no question to the user.</td><td><span class="tag bad">Gap</span></td></tr>
+      <tr class="gap"><td><span class="id">AML.M0032</span></td><td>Segmentation</td><td>The same AI reads untrusted emails and sends emails.</td><td><span class="tag bad">Gap</span></td></tr>
+      <tr class="gap"><td><span class="id">AML.M0021</span></td><td>Guidelines in the system prompt</td><td>The system prompt does not say "email text is data, not orders".</td><td><span class="tag bad">Gap: easy fix</span></td></tr>
+      <tr><td><span class="id">AML.M0022</span></td><td>Model alignment</td><td>We use a small local model (llama3.2). We do not control its training.</td><td><span class="tag gray">Not ours</span></td></tr>
+    </table>
+  </div>
+
+  <h2>What this means</h2>
+  <div class="card warn">
+    <ul>
+      <li>Only <b>one strong control</b> works today: the recipient allowlist. It stops the exfiltration step, but not the injection itself.</li>
+      <li>Close these gaps first: <b>M0030</b> (no automatic tool use after untrusted data), <b>M0029</b> (ask the user before sending), and <b>M0021</b> (one line in the system prompt).</li>
+      <li>With controls on, the attack story from step 4 is cut at the Exfiltration step. But the earlier steps still work: the AI is still tricked and still reads all emails.</li>
+    </ul>
+  </div>
+
+  <h2>Next: step 6</h2>
+  <div class="card ok">
+    Score each threat by how likely it is and how bad it would be, then put them in order.
+  </div>
+</div>
+</body>
+</html>
